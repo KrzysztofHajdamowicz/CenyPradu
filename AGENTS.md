@@ -8,7 +8,7 @@ Automatyczne pobieranie godzinowych cen energii elektrycznej z TGE (Towarowa Gie
 
 ## Stan realizacji
 
-- **Faza 1 (Scraper + CI):** gotowe — `scripts/scrape_tge.py`, GitHub Actions cron
+- **Faza 1 (Scraper + CI):** gotowe — `scripts/scrape_tge.py`, GitHub Actions wyzwalane timerem systemd (cron GH jako zapas)
 - **Faza 2 (Taryfy):** gotowe — 17 plików JSON w `data/tariffs/`, kalkulator `web/js/tariffs.js`
 - **Faza 3 (Frontend):** nie zaczęte — brak `index.html`, `app.js`, `chart.js`
 
@@ -21,11 +21,14 @@ pyproject.toml            Zależności Python (uv)
 .python-version           Przypięta wersja Pythona dla uv (3.15)
 uv.lock                   Lockfile zależności
 .github/workflows/
-  scrape-prices.yml       Cron 10:00 UTC, workflow_dispatch z delivery_date
+  scrape-prices.yml       workflow_dispatch z delivery_date (z timera) + zapasowy cron 10:00 UTC
   ci.yml                  CI: lint Python (ruff), test scraper, walidacja taryf, actionlint, auto-merge Dependabota
   sbom.yml                Generowanie SBOM (CycloneDX) przy zmianach *.py
 .github/
   dependabot.yml          Automatyczne PRy z aktualizacjami zależności (uv + actions), minor/patch grupowane
+deploy/trigger/
+  cenypradu-trigger.sh    Wyzwala workflow_dispatch, jeśli brak cen na jutro (curl + REST API)
+  cenypradu-trigger.*     Unit .service + .timer systemd (11/13/16:00 Europe/Warsaw), instrukcja w README.md
 data/prices/
   index.json              Indeks dostępnych dat {"dates": [...], "latest": "..."}
   YYYY-MM-DD.json         Ceny godzinowe Fixing I
@@ -97,7 +100,10 @@ Harmonogram stref: `"HH:MM-HH:MM"` (czas lokalny), typy dni: `weekday`/`saturday
 ## GitHub Actions
 
 Workflow `scrape-prices.yml`:
-- Trigger: cron `0 10 * * *` (11:00 CET / 12:00 CEST) + `workflow_dispatch`
+- Trigger główny: `workflow_dispatch` z domowego timera systemd (`deploy/trigger/`) — cron GitHuba bywa
+  opóźniony o wiele godzin
+- Trigger zapasowy: cron `0 10 * * *` (11:00 CET / 12:00 CEST); spóźniony cron przed 11:00 czasu polskiego
+  jest pomijany (TGE jeszcze nie opublikowało cen), `concurrency` serializuje nakładające się uruchomienia
 - Input: `delivery_date` (YYYY-MM-DD, opcjonalny), `force` (nadpisanie istniejącego pliku, np. poprawka błędnego dnia)
 - Kroki: checkout → uv sync → `scrape_tge.py` → git commit+push
 - CI (`ci.yml`): ruff lint+format, test scraper + testy jednostkowe (`tests/`), walidacja JSON Schema taryf, actionlint

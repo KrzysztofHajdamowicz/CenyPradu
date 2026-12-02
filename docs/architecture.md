@@ -8,8 +8,8 @@ System automatycznie pobiera godzinowe ceny energii elektrycznej z TGE (Towarowa
 ┌─────────────────────────────────────────────────────────────────┐
 │                         GitHub Actions                          │
 │                                                                 │
-│  cron: 0 10 * * *   →   scrape_tge.py   →   git commit+push   │
-│  (11:00 CET, 12:00 CEST)                                       │
+│  workflow_dispatch  →   scrape_tge.py   →   git commit+push     │
+│  (timer systemd 11:00 PL; zapas: cron 0 10 * * *)               │
 └──────────────────────────────┬──────────────────────────────────┘
                                │ commit
                                ▼
@@ -189,7 +189,15 @@ Szczegółowy format opisany w [task-2-tariffs.md](task-2-tariffs.md).
 
 ---
 
-## Harmonogram GitHub Actions
+## Harmonogram
+
+Główny wyzwalacz to timer systemd na domowej maszynie (`deploy/trigger/`), który o
+**11:00, 13:00 i 16:00 czasu polskiego** sprawdza, czy ceny na jutro są już w repo,
+a jeśli nie — wywołuje `workflow_dispatch` przez REST API. Powód: cron GitHub Actions
+bywa opóźniony o 6–21 godzin (listopad 2026), a opóźnienie dotyczy utworzenia
+uruchomienia, nie oczekiwania na runner.
+
+Cron GitHuba zostaje jako zapas:
 
 | Czas UTC    | Czas CET (zima) | Czas CEST (lato) | Uwagi                              |
 |-------------|-----------------|------------------|------------------------------------|
@@ -197,7 +205,7 @@ Szczegółowy format opisany w [task-2-tariffs.md](task-2-tariffs.md).
 
 Cron: `0 10 * * *` (10:00 UTC = 11:00 CET / 12:00 CEST)
 
-TGE publikuje wyniki Fixing I codziennie o **10:30 czasu polskiego**. Scraper uruchamiany jest o **11:00 CET / 12:00 CEST**, z 30 minutowym marginesem. Dodatkowo workflow_dispatch pozwala na ręczne uruchomienie w razie potrzeby.
+TGE publikuje wyniki Fixing I codziennie o **10:30 czasu polskiego**. Scraper uruchamiany jest o **11:00 CET / 12:00 CEST**, z 30 minutowym marginesem. Spóźniony cron, który wystartuje przed 11:00 czasu polskiego, jest pomijany (ceny na jutro nie są jeszcze opublikowane). `concurrency: scrape-prices` serializuje nakładające się uruchomienia. workflow_dispatch pozwala też na ręczne uruchomienie.
 
 ---
 
@@ -239,7 +247,7 @@ Szczegóły: [task-3-frontend.md](task-3-frontend.md)
 |---------|-------|--------------|
 | Backend | Brak (static) | GitHub Pages + JSON = darmowe, zero maintenance |
 | Scraper | Python + Playwright | TGE wymaga JS renderowania; Playwright w GitHub Actions jest standardowe |
-| Harmonogram | GitHub Actions cron | Natywna integracja z repo; darmowe dla publicznych repo |
+| Harmonogram | Timer systemd → workflow_dispatch (+ cron GH jako zapas) | Cron GH bywa opóźniony o wiele godzin; job dalej na darmowym `ubuntu-latest` |
 | Storage | Pliki JSON w repo | Brak zewnętrznej bazy; historia = git history; Pages = CDN |
 | Frontend | Vanilla JS + Chart.js | Brak buildu, działa bezpośrednio z Pages |
 | Taryfy | Statyczne JSONy | Taryfy zmieniają się rzadko; wersjonowanie w git jest wystarczające |

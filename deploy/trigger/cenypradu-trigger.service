@@ -1,0 +1,37 @@
+[Unit]
+Description=CenyPradu: wyzwolenie workflow „Scrape TGE Prices”
+Documentation=https://github.com/krzysztofhajdamowicz/cenypradu/tree/main/deploy/trigger
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cenypradu-trigger.sh
+# Plik z tokenem: root:root, 0600. Usługa dostaje kopię w $CREDENTIALS_DIRECTORY.
+LoadCredential=gh-token:/etc/cenypradu/gh-token
+#Environment=CENYPRADU_REF=main
+
+# Utwardzenie — skrypt potrzebuje tylko curl i wyjścia na api.github.com:443
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077

@@ -12,7 +12,7 @@ Scraper działa od 2026-01-01. Dane zbierane codziennie przez GitHub Actions.
 
 ## Efekt końcowy
 
-1. GitHub Actions uruchamia się codziennie o 11:00 CET (cron `0 10 * * *` UTC)
+1. GitHub Actions uruchamia się codziennie o 11:00 czasu polskiego (timer systemd → `workflow_dispatch`, zapasowo cron `0 10 * * *` UTC)
 2. Skrypt scrapuje `https://tge.pl/energia-elektryczna-rdn?dateShow=DD-MM-YYYY`
 3. Pobrane ceny zapisywane są jako `data/prices/YYYY/MM/YYYY-MM-DD.json`
 4. `data/prices/index.json` jest aktualizowany

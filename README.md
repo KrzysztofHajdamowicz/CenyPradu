@@ -5,12 +5,14 @@ Automatyczne pobieranie i udostępnianie cen energii elektrycznej z Towarowej Gi
 ## Jak to działa
 
 ```
-TGE publ. 10:30 → GitHub Action 11:00 → scraper → JSON w repo → GitHub Pages
+TGE publ. 10:30 → timer systemd 11:00 → workflow_dispatch → GitHub Action → scraper → JSON w repo → GitHub Pages
                                                               ↑
                                               Taryfy dystrybucyjne (JSON)
                                                               ↓
                                                Frontend: wykresy + kalkulator
 ```
+
+Workflow wyzwala domowy timer systemd przez `workflow_dispatch` (instrukcja: [deploy/trigger/](deploy/trigger/README.md)), bo cron GitHub Actions bywa opóźniony o wiele godzin. Cron w workflow zostaje jako zapas.
 
 ## Architektura projektu (fazy)
 

@@ -1,6 +1,9 @@
 name: Scrape TGE Prices
 
 on:
+  # Główny wyzwalacz: zewnętrzny timer systemd → workflow_dispatch
+  # (deploy/trigger/). Cron GitHuba bywa opóźniony o wiele godzin,
+  # więc zostaje tylko jako zapas.
   schedule:
     # 10:00 UTC = 11:00 CET (zima) = 12:00 CEST (lato)
     # TGE publikuje Fixing I codziennie o 10:30 czasu polskiego
@@ -24,6 +27,12 @@ on:
 permissions:
   contents: write   # Wymagane do git commit + push
 
+# Timer i zapasowy cron mogą się zbiec — uruchomienia idą po kolei,
+# a kolejne kończy się bez zmian, bo plik z cenami już istnieje.
+concurrency:
+  group: scrape-prices
+  cancel-in-progress: false
+
 jobs:
   scrape:
     runs-on: ubuntu-latest
@@ -46,6 +55,13 @@ jobs:
 
       - name: Scrape TGE prices
         run: |
+          # Opóźniony cron potrafi wystartować następnego dnia rano, zanim TGE
+          # opublikuje ceny na jutro — wtedy pomijamy, zamiast zgłaszać błąd.
+          if [ "${EVENT_NAME}" = "schedule" ] && [ "$(TZ=Europe/Warsaw date +%-H)" -lt 11 ]; then
+            echo "::notice::Spóźniony cron przed publikacją TGE (10:30 czasu polskiego) — pomijam."
+            exit 0
+          fi
+
           args=()
           if [ "${FORCE}" = "true" ]; then
             args+=(--force)
@@ -56,6 +72,7 @@ jobs:
           # Pusta wartość = jutro; wypełniona przez workflow_dispatch = konkretna data
           DELIVERY_DATE: ${{ inputs.delivery_date }}
           FORCE: ${{ inputs.force }}
+          EVENT_NAME: ${{ github.event_name }}
 
       - name: Commit and push new data
         run: |
