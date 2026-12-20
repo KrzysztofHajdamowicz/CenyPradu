@@ -5,7 +5,7 @@ Uruchomienie: uv run python -m unittest discover -s tests -v
 
 import sys
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -85,6 +85,15 @@ class ParseHtmlTableTest(unittest.TestCase):
     def test_duplicate_hour_rejected(self) -> None:
         html = _tge_html(NORMAL_DAY, _labels(24) + ["H05"])
         self.assertEqual(scrape_tge.parse_html_table(html, NORMAL_DAY), [])
+
+
+class PageDateMismatchTest(unittest.TestCase):
+    def test_mismatched_page_date_exits(self) -> None:
+        # Strona pokazuje poprzedni dzień (ceny jeszcze nieopublikowane)
+        html = _tge_html(NORMAL_DAY - timedelta(days=1), _labels(24))
+        with self.assertRaises(SystemExit) as ctx:
+            scrape_tge.parse_html_table(html, NORMAL_DAY)
+        self.assertEqual(ctx.exception.code, 1)
 
 
 class ValidatePricesTest(unittest.TestCase):

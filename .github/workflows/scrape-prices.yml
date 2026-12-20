@@ -5,6 +5,8 @@ on:
     # 10:00 UTC = 11:00 CET (zima) = 12:00 CEST (lato)
     # TGE publikuje Fixing I codziennie o 10:30 czasu polskiego
     - cron: '0 10 * * *'
+    # Zapas na opóźnienia schedulera GitHuba; jeśli dane już są, scraper nic nie robi
+    - cron: '30 13 * * *'
 
   workflow_dispatch:
     inputs:

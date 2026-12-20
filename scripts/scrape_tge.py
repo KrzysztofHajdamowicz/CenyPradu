@@ -115,7 +115,7 @@ def parse_html_table(html: str, delivery_date: date) -> list[float]:
 
     soup = BeautifulSoup(html, "lxml")
 
-    # Weryfikacja daty z nagłówka strony (ostrzeżenie, nie blokuje)
+    # Weryfikacja daty z nagłówka strony (niezgodność przerywa program)
     _verify_page_date(soup, delivery_date)
 
     # Wyciągnij ciało tabeli
@@ -182,7 +182,8 @@ def parse_html_table(html: str, delivery_date: date) -> list[float]:
 def _verify_page_date(soup, delivery_date: date) -> None:
     """
     Weryfikuje datę dostawy z elementu .kontrakt-date na stronie TGE.
-    Loguje ostrzeżenie jeśli nie pasuje — nie rzuca wyjątku.
+    Jeśli data nie pasuje (np. TGE jeszcze nie opublikowało cen i strona pokazuje
+    poprzedni dzień), kończy program kodem 1 — nic nie jest zapisywane.
 
     Element .kontrakt-date ma strukturę:
       <h4 class="kontrakt-date">
@@ -203,10 +204,11 @@ def _verify_page_date(soup, delivery_date: date) -> None:
             print(f"Data dostawy potwierdzona: {page_date}", file=sys.stderr)
         else:
             print(
-                f"WARN: data na stronie ({page_date}) ≠ oczekiwana ({expected}).\n"
+                f"ERROR: data na stronie ({page_date}) ≠ oczekiwana ({expected}).\n"
                 "  Możliwe: TGE jeszcze nie opublikowało cen lub URL dateShow jest błędny.",
                 file=sys.stderr,
             )
+            sys.exit(1)
         return
 
     print(

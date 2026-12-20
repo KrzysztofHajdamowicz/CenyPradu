@@ -52,8 +52,9 @@ docs/
 3. Parsuje tabelę `#rdn > tbody` — wiersze godzinowe (`_H01`–`_H24`; przy zmianie czasu na zimowy dodatkowo `_H02A`, sortowane chronologicznie), pomija 15-min (`_Q`)
 4. Cena Fixing I: `td[2]`, format polski (`312,50`)
 5. Buduje timestampy z UTC offset (Europe/Warsaw, obsługa DST 23/24/25h)
-6. Waliduje: liczba godzin dokładnie zgodna z długością doby wg DST (23/24/25), ceny w zakresie −2 000–10 000 PLN/MWh
-7. Zapisuje do `data/prices/YYYY/MM/YYYY-MM-DD.json` + aktualizuje `index.json`
+6. Weryfikuje datę na stronie (`.kontrakt-date`) — niezgodność = błąd (exit 1), bo TGE przed publikacją pokazuje poprzedni dzień
+7. Waliduje: liczba godzin dokładnie zgodna z długością doby wg DST (23/24/25), ceny w zakresie −2 000–10 000 PLN/MWh
+8. Zapisuje do `data/prices/YYYY/MM/YYYY-MM-DD.json` + aktualizuje `index.json`
 
 CLI: `python scripts/scrape_tge.py [YYYY-MM-DD] [--force] [--verify]`
 
@@ -97,7 +98,7 @@ Harmonogram stref: `"HH:MM-HH:MM"` (czas lokalny), typy dni: `weekday`/`saturday
 ## GitHub Actions
 
 Workflow `scrape-prices.yml`:
-- Trigger: cron `0 10 * * *` (11:00 CET / 12:00 CEST) + `workflow_dispatch`
+- Trigger: cron `0 10 * * *` (11:00 CET / 12:00 CEST) + zapasowy `30 13 * * *` (scheduler GitHuba bywa opóźniany o wiele godzin; gdy plik już jest, scraper go pomija) + `workflow_dispatch`
 - Input: `delivery_date` (YYYY-MM-DD, opcjonalny), `force` (nadpisanie istniejącego pliku, np. poprawka błędnego dnia)
 - Kroki: checkout → uv sync → `scrape_tge.py` → git commit+push
 - CI (`ci.yml`): ruff lint+format, test scraper + testy jednostkowe (`tests/`), walidacja JSON Schema taryf, actionlint
